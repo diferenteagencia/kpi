@@ -34,10 +34,7 @@
     <section class="card" id="profileCard">
       <h2>Cadastro da visita</h2>
       <p class="muted">Preencha seus dados para liberar a seleção do ponto de venda.</p>
-      <div class="grid two">
-        <label>Nome completo<input id="name" type="text" placeholder="Digite seu nome" autocomplete="name"></label>
-        <label>E-mail<input id="email" type="email" placeholder="Digite seu e-mail" autocomplete="email"></label>
-      </div>
+      <label>Nome completo<input id="name" type="text" placeholder="Digite seu nome" autocomplete="name"></label>
       <label>Empresa
         <select id="company">
           <option value="">Selecione</option>
@@ -92,7 +89,7 @@
       <label>O gestor e os vendedores conhecem o promotor?<select id="teamKnows"><option value="">Selecione</option><option>Sim</option><option>Não</option><option>Não foi possível validar</option></select></label>
       <label id="validatedWithWrap" hidden><span id="validatedWithLabel">Com quem a informação foi validada?</span><input id="validatedWith" type="text"></label>
       <label id="salesGuideWrap" hidden>A equipe conhece a Cola de Bolso?<select id="salesGuide"><option value="">Selecione</option><option>Sim</option><option>Não</option><option>Não foi possível validar</option></select></label>
-      <div id="cooperativeActionWrap" hidden><p class="question">Existe alguma ação cooperada na loja? Se sim, selecione uma ou mais marcas.</p><div id="cooperativeActionChoices" class="check-grid"></div></div>
+      <div id="cooperativeActionWrap" hidden><p class="question">Existe alguma ação cooperada na loja? Se sim, selecione uma ou mais marcas.</p><div id="cooperativeActionChoices" class="check-grid"></div><div id="cooperativeCommunicationQuestions"></div></div>
     </section>
 
     <section class="card" id="competitionCard" hidden>
@@ -108,7 +105,7 @@
         <label id="mpdvTypeWrap" hidden>O MPDV em destaque é institucional ou de campanha?<select id="mpdvType"><option value="">Selecione</option><option>Institucional</option><option>Campanha</option></select></label>
         <label id="campaignFocusWrap" hidden><span id="campaignFocusQuestion">Qual material do MPDV mais se destaca nesta loja?</span><select id="campaignFocus"></select></label>
         <label id="campaignFocusOtherWrap" hidden>Digite o nome do MPDV/material<input id="campaignFocusOther" type="text" placeholder="Digite o MPDV ou material"></label>
-        <label id="campaignHighlightWrap" hidden>Qual campanha está em destaque?<input id="campaignHighlight" type="text" placeholder="Digite o nome da campanha"></label>
+        <label id="campaignHighlightWrap" hidden>Qual o nome da campanha (produto da campanha) de destaque?<input id="campaignHighlight" type="text" placeholder="Digite o nome da campanha ou produto"></label>
         <label id="mpdvHighlightPhotoWrap" hidden>Imagem do MPDV em destaque <small>(opcional)</small><input id="mpdvHighlightPhoto" type="file" accept="image/*"></label>
       </div>
     </section>
@@ -243,7 +240,6 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       const visible = (element) => Boolean(element && !element.closest('[hidden]'));
       const labelText = (element) => element.closest('label')?.childNodes[0]?.textContent.trim() || 'campo obrigatório';
       if (!$('name').value.trim()) return validationIssue('informe seu nome completo.', $('name'));
-      if (!$('email').validity.valid) return validationIssue('informe um e-mail válido.', $('email'));
       if (!$('company').value) return validationIssue('selecione sua empresa.', $('company'));
       if (!state.pdv) return validationIssue('selecione o PDV visitado ou informe que ele não está na listagem.', $('locationCard'));
       if (state.pdv.registered === 'Não' && !$('unlistedNetwork').value) return validationIssue('selecione a rede do PDV não encontrado.', $('unlistedNetwork'));
@@ -403,7 +399,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       const materialStates = ['Material limpo', 'Material sujo', 'Material em bom estado', 'Material danificado', 'Material corretamente aplicado', 'Material positivado incorretamente', 'Material com boa visibilidade', 'Material baixa visibilidade', 'Material com desgaste natural', 'Loja removeu parte ou todo material'];
       const select = (brand, key, label, values) => { const area = key.toLowerCase().includes('accessor') ? 'ACESSÓRIOS' : key.toLowerCase().includes('apparel') ? 'VESTUÁRIO' : key.toLowerCase().includes('footwear') ? 'CALÇADOS' : key.toLowerCase().includes('mpdv') ? 'MPDV' : key.toLowerCase().includes('campaign') ? 'MATERIAL DE CAMPANHA' : key.toLowerCase().includes('institutional') ? 'MATERIAL INSTITUCIONAL' : ''; return `<label>${area ? `<span class="area-label">${area}</span>` : ''}${label}<select data-brand="${escapeHtml(brand)}" data-key="${key}"><option value="">Selecione</option>${values.map((value) => `<option>${escapeHtml(value)}</option>`).join('')}</select></label>`; };
       const checks = (brand, key) => materialStates.map((value) => `<label class="check"><input type="checkbox" data-brand="${escapeHtml(brand)}" data-key="${key}" data-value="${escapeHtml(value)}">${escapeHtml(value)}</label>`).join('');
-      host.innerHTML = state.brands.map((brand) => `<div class="brand-row" data-brand="${escapeHtml(brand)}"><h3>${escapeHtml(brand)}</h3><div class="brand-step" data-step="accessories">${select(brand, 'accessories', 'A loja possui acessórios da marca?', ['Sim', 'Não'])}</div><div class="brand-step" data-step="accessoriesOrganized" hidden>${select(brand, 'accessoriesOrganized', 'Os acessórios estão organizados?', ['Sim', 'Não', 'Parcialmente'])}</div><div class="brand-step" data-step="apparel" hidden>${select(brand, 'apparel', 'A loja possui vestuário da marca?', ['Sim', 'Não'])}</div><div class="brand-step" data-step="apparelOrganized" hidden>${select(brand, 'apparelOrganized', 'O vestuário está organizado?', ['Sim', 'Não', 'Parcialmente'])}</div><div class="brand-step" data-step="footwear" hidden>${select(brand, 'footwear', 'A loja possui calçados da marca?', ['Sim', 'Não'])}</div><div class="brand-step" data-step="footwearOrganized" hidden>${select(brand, 'footwearOrganized', 'Os calçados estão organizados?', ['Sim', 'Não', 'Parcialmente'])}</div><div class="brand-step" data-step="mpdv" hidden>${select(brand, 'mpdv', 'O PDV permite aplicação de MPDV da marca?', ['Sim', 'Não', 'Apenas com negociação'])}</div><div class="brand-step" data-step="campaign" hidden>${select(brand, 'campaign', `A loja possui material de campanha de ${escapeHtml(brand)}? (foco em produto)`, ['Sim', 'Não'])}</div><div class="brand-step" data-step="campaignState" hidden><p class="question">Qual o estado do material de campanha?</p><div class="check-grid material-grid">${checks(brand, 'campaignState')}</div><label>Foto do material de campanha<input type="file" accept="image/*" capture="environment" data-brand="${escapeHtml(brand)}" data-key="campaignPhoto"></label></div><div class="brand-step" data-step="institutional" hidden>${select(brand, 'institutional', `A loja possui material institucional de ${escapeHtml(brand)}?`, ['Sim', 'Não'])}</div><div class="brand-step" data-step="institutionalState" hidden><p class="question">Qual o estado do material institucional?</p><div class="check-grid material-grid">${checks(brand, 'institutionalState')}</div><label>Foto do material institucional<input type="file" accept="image/*" capture="environment" data-brand="${escapeHtml(brand)}" data-key="institutionalPhoto"></label></div></div>`).join('');
+      host.innerHTML = state.brands.map((brand) => `<div class="brand-row" data-brand="${escapeHtml(brand)}"><h3>${escapeHtml(brand)}</h3><div class="brand-step" data-step="accessories">${select(brand, 'accessories', 'A loja possui acessórios da marca?', ['Sim', 'Não'])}</div><div class="brand-step" data-step="accessoriesOrganized" hidden>${select(brand, 'accessoriesOrganized', 'Os acessórios estão organizados?', ['Sim', 'Não', 'Parcialmente'])}</div><div class="brand-step" data-step="apparel" hidden>${select(brand, 'apparel', 'A loja possui vestuário da marca?', ['Sim', 'Não'])}</div><div class="brand-step" data-step="apparelOrganized" hidden>${select(brand, 'apparelOrganized', 'O vestuário está organizado?', ['Sim', 'Não', 'Parcialmente'])}</div><div class="brand-step" data-step="footwear" hidden>${select(brand, 'footwear', 'A loja possui calçados da marca?', ['Sim', 'Não'])}</div><div class="brand-step" data-step="footwearOrganized" hidden>${select(brand, 'footwearOrganized', 'Os calçados estão organizados?', ['Sim', 'Não', 'Parcialmente'])}</div><div class="brand-step" data-step="mpdv" hidden>${select(brand, 'mpdv', 'A loja permite positivação de MPDV?', ['Sim', 'Só negociado'])}</div><div class="brand-step" data-step="campaign" hidden>${select(brand, 'campaign', `A loja possui material de campanha de ${escapeHtml(brand)}? (foco em produto)`, ['Sim', 'Não'])}</div><div class="brand-step" data-step="campaignState" hidden><p class="question">Qual o estado do material de campanha?</p><div class="check-grid material-grid">${checks(brand, 'campaignState')}</div><label>Foto do material de campanha<input type="file" accept="image/*" capture="environment" data-brand="${escapeHtml(brand)}" data-key="campaignPhoto"></label></div><div class="brand-step" data-step="institutional" hidden>${select(brand, 'institutional', `A loja possui material institucional de ${escapeHtml(brand)}?`, ['Sim', 'Não'])}</div><div class="brand-step" data-step="institutionalState" hidden><p class="question">Qual o estado do material institucional?</p><div class="check-grid material-grid">${checks(brand, 'institutionalState')}</div><label>Foto do material institucional<input type="file" accept="image/*" capture="environment" data-brand="${escapeHtml(brand)}" data-key="institutionalPhoto"></label></div></div>`).join('');
       state.brands.forEach((brand) => {
         const row = [...host.querySelectorAll('.brand-row')].find((item) => item.dataset.brand === brand);
         if (row) row.insertAdjacentHTML('beforeend', `<div class="brand-step" data-step="observations" hidden><label>Gostaria de deixar alguma observação sobre ${escapeHtml(brand)}?<textarea data-brand="${escapeHtml(brand)}" data-key="observations" placeholder="Digite a observação sobre esta marca"></textarea></label></div>`);
@@ -454,8 +450,8 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       open('footwear', answer.apparel === 'Não' || Boolean(answer.apparelOrganized));
       const footwearPathComplete = answer.footwear === 'Não' || Boolean(answer.footwearOrganized);
       open('footwearOrganized', answer.footwear === 'Sim');
-      open('mpdv', answer.footwear === 'Sim' && footwearPathComplete);
-      open('campaign', answer.footwear === 'Não' || Boolean(answer.mpdv));
+      open('mpdv', Boolean(answer.footwear) && footwearPathComplete);
+      open('campaign', Boolean(answer.mpdv));
       open('campaignState', answer.campaign === 'Sim');
       open('institutional', Boolean(campaignComplete));
       open('institutionalState', answer.institutional === 'Sim');
@@ -564,6 +560,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
         validatedWith: $('validatedWith').value,
         salesGuide: $('salesGuide').value,
         cooperativeAction: (state.cooperativeActions || []).join(', '),
+        cooperativeCommunications: state.cooperativeCommunications || {},
         competitor: $('competitor').value,
         visibilityBrand: selectedValue('visibilityBrand', 'visibilityBrandOther'),
         salesLeader: selectedValue('salesLeader', 'salesLeaderOther'),
@@ -581,7 +578,8 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
         ['Conhece o promotor', general.teamKnows],
         [general.teamKnows === 'Não foi possível validar' ? 'Motivo da não validação' : 'Validado com', general.validatedWith],
         ['Conhece a Cola de Bolso', general.salesGuide],
-        ['Ação cooperada', general.cooperativeAction]
+        ['Ação cooperada', general.cooperativeAction],
+        ['Comunicação da ação cooperada', Object.entries(general.cooperativeCommunications).map(([brand, value]) => `${brand}: ${value}`).join(', ')]
       ].filter(([, value]) => valueText(value)).map(([label, value]) => `${label} = ${valueText(value)}`).join(' | ');
       const competitionText = [
         ['Material concorrente', general.competitor],
@@ -597,7 +595,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       const response = {
         idResponse: state.responseId,
         generatedAt: new Date().toISOString(),
-        respondent: { name: $('name').value.trim(), email: $('email').value.trim(), company: $('company').value },
+        respondent: { name: $('name').value.trim(), email: '', company: $('company').value },
         pdv: state.pdv,
         brands: state.brands,
         family,
@@ -629,7 +627,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     
-    function profileReady() { const ready = $('name').value.trim() && $('email').validity.valid && $('company').value; show('locationCard', Boolean(ready)); $('state').disabled = !ready; if (ready) setStep(2); }
+    function profileReady() { const ready = $('name').value.trim() && $('company').value; show('locationCard', Boolean(ready)); $('state').disabled = !ready; if (ready) setStep(2); }
     
     document.addEventListener('DOMContentLoaded', () => {
       options($('state'), unique(activePdvs.map((row) => row.state)));
@@ -638,7 +636,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       options($('salesLeader'), COMPETITOR_BRANDS);
       options($('bestExecution'), COMPETITOR_BRANDS);
       options($('campaignFocus'), []);
-      ['name','email'].forEach((id) => $(id).addEventListener('input', profileReady));
+      $('name').addEventListener('input', profileReady);
       $('company').addEventListener('input', profileReady);
       $('company').addEventListener('change', profileReady);
       $('state').addEventListener('change', () => { state.pdv = null; refreshLocation(); setPdv(); });
@@ -701,7 +699,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
           const familyNegative = (answer) => ['Não', 'Parcialmente'].includes(answer.exposure);
           const productReady = (answer, family = false) => (family ? ['apparel', 'accessories'] : ['footwear', 'apparel', 'accessories']).every((area) => answer[area] === 'Não' || (answer[area] === 'Sim' && answer[`${area}Organized`]));
           const materialReady = (answer, type) => { const key = type === 'Campanha' ? 'campaign' : 'institutional', states = answer[`${key}State`] || [], photo = answer[`${key}Photo`], bad = ['Material sujo','Material danificado','Material positivado incorretamente','Material baixa visibilidade','Material com desgaste natural','Loja removeu parte ou todo material']; return answer[key] === 'Não' || (answer[key] === 'Sim' && states.length && (!states.some((value) => bad.includes(value)) || photo)); };
-          const familyReady = (brand) => { const answer = familyAnswer(brand), needsExposure = ['Não', 'Parcialmente'].includes(answer.structure) || (answer.structure === 'Sim' && answer.planogram && answer.planogram !== 'Totalmente aderente'); return answer.structure === 'Sim' && answer.planogram === 'Totalmente aderente' || (needsExposure && answer.exposure && (!familyNegative(answer) || answer.evidenceFile)); };
+          const familyReady = (brand) => { const permission = state.brandAnswers[brand]?.mpdv, answer = familyAnswer(brand); if (permission === 'Só negociado') return true; if (permission !== 'Sim') return false; const needsExposure = ['Não', 'Parcialmente'].includes(answer.structure) || (answer.structure === 'Sim' && answer.planogram && answer.planogram !== 'Totalmente aderente'); return answer.structure === 'Sim' && answer.planogram === 'Totalmente aderente' || (needsExposure && answer.exposure && (!familyNegative(answer) || answer.evidenceFile)); };
           const step = (row, name, visible) => { const item = row.querySelector(`[data-step="${name}"]`); if (item) item.hidden = !visible; };
           const familyStep = (row, name, visible) => { const item = row.querySelector(`[data-family-step="${name}"]`); if (item) item.hidden = !visible; };
           function syncFamilyAnswersFromScreen(row, family, brand) {
@@ -727,11 +725,6 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
             row.querySelectorAll('textarea[data-key="observations"]').forEach((input) => {
               if (input.value.trim()) answer.observations = input.value;
             });
-            const mpdv = row.querySelector('select[data-key="mpdv"]');
-            if (mpdv?.dataset.familyMpdvType && mpdv.value) {
-              answer.mpdvType = mpdv.value;
-              answer.mpdv = mpdv.value === 'Não' ? 'Não' : 'Sim';
-            }
             state.family[brand] = exposure;
             state.brandAnswers[brand] = answer;
             return { answer, exposure };
@@ -742,56 +735,71 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
             state.brands.forEach((brand) => {
               const row = document.querySelector(`.brand-row[data-brand="${CSS.escape(brand)}"]`), family = document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"]`);
               if (!row || !family) return;
-              row.insertBefore(family, row.querySelector('.brand-step'));
               row.querySelector(':scope > h3')?.remove();
               const { answer, exposure } = syncFamilyAnswersFromScreen(row, family, brand);
-              family.querySelector('[data-family-step="structure"] .question').textContent = `A loja permite a positivação do planograma de ${brand}? Considere a capacidade e a estrutura disponíveis.`;
+              family.querySelector('[data-family-step="structure"] .question').textContent = `A loja possui estrutura compatível para aplicação do planograma padrão de ${brand}?`;
               familyStep(family, 'planogram', exposure.structure === 'Sim');
               familyStep(family, 'planogramJustification', ['Não aderente','Parcialmente aderente'].includes(exposure.planogram));
               familyStep(family, 'exposure', ['Não','Parcialmente'].includes(exposure.structure) || (Boolean(exposure.planogram) && exposure.planogram !== 'Totalmente aderente'));
               familyStep(family, 'exposureJustification', ['Não','Parcialmente'].includes(exposure.exposure));
               familyStep(family, 'evidence', familyNegative(exposure));
               ['footwear','footwearOrganized'].forEach((name) => step(row, name, false));
-              ['apparel','apparelOrganized','accessories','accessoriesOrganized','mpdv','campaign','campaignState','institutional','institutionalState','observations'].forEach((name) => { const item = row.querySelector(`[data-step="${name}"]`); if (item) row.append(item); });
               const mpdv = row.querySelector('select[data-key="mpdv"]');
-              if (mpdv && !mpdv.dataset.familyMpdvType) { const label = mpdv.closest('label'); label.querySelector('.area-label')?.remove(); [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)?.replaceWith('A loja possui MPDV da marca? Se sim, qual o tipo?'); mpdv.innerHTML = '<option value="">Selecione</option><option>Não</option><option>Campanha</option><option>Institucional</option>'; mpdv.dataset.familyMpdvType = 'true'; }
-              if (mpdv?.dataset.familyMpdvType) mpdv.value = answer.mpdvType || '';
+              if (mpdv) { const current = answer.mpdv || ''; mpdv.innerHTML = '<option value="">Selecione</option><option>Sim</option><option>Só negociado</option>'; mpdv.value = current; const label = mpdv.closest('label'); label.querySelector('.area-label')?.remove(); [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)?.replaceWith('A loja permite positivação de MPDV?'); }
               row.querySelector('[data-step="cooperative"]')?.remove();
-              const startsProducts = familyReady(brand), allProducts = startsProducts && productReady(answer, true);
-              step(row, 'apparel', startsProducts); step(row, 'apparelOrganized', answer.apparel === 'Sim'); step(row, 'accessories', startsProducts && (answer.apparel === 'Não' || answer.apparelOrganized)); step(row, 'accessoriesOrganized', answer.accessories === 'Sim');
-              if (answer.mpdvType === 'Campanha') { answer.campaign = 'Sim'; answer.institutional = ''; }
-              if (answer.mpdvType === 'Institucional') { answer.institutional = 'Sim'; answer.campaign = ''; }
-              if (answer.mpdvType === 'Não') { answer.campaign = 'Não'; answer.institutional = 'Não'; }
-              step(row, 'mpdv', allProducts); step(row, 'campaign', false); step(row, 'campaignState', answer.mpdvType === 'Campanha'); step(row, 'institutional', false); step(row, 'institutionalState', answer.mpdvType === 'Institucional');
-              const materialComplete = answer.mpdvType === 'Não' || (answer.mpdvType && materialReady(answer, answer.mpdvType));
-              step(row, 'observations', allProducts && materialComplete);
+              const orderedSteps = ['mpdv','campaign','campaignState','institutional','institutionalState','apparel','apparelOrganized','accessories','accessoriesOrganized','observations'];
+              const mpdvStep = row.querySelector('[data-step="mpdv"]');
+              if (mpdvStep) row.append(mpdvStep);
+              row.append(family);
+              orderedSteps.slice(1).forEach((name) => { const item = row.querySelector(`[data-step="${name}"]`); if (item) row.append(item); });
+              family.hidden = answer.mpdv !== 'Sim';
+              if (answer.mpdv !== 'Sim') Object.keys(exposure).forEach((key) => delete exposure[key]);
+              const planogramComplete = familyReady(brand);
+              step(row, 'mpdv', true);
+              step(row, 'campaign', planogramComplete);
+              step(row, 'campaignState', planogramComplete && answer.campaign === 'Sim');
+              const campaignComplete = planogramComplete && materialReady(answer, 'Campanha');
+              step(row, 'institutional', campaignComplete);
+              step(row, 'institutionalState', campaignComplete && answer.institutional === 'Sim');
+              const institutionalComplete = campaignComplete && materialReady(answer, 'Institucional');
+              step(row, 'apparel', institutionalComplete);
+              step(row, 'apparelOrganized', institutionalComplete && answer.apparel === 'Sim');
+              const apparelComplete = institutionalComplete && (answer.apparel === 'Não' || Boolean(answer.apparelOrganized));
+              step(row, 'accessories', apparelComplete);
+              step(row, 'accessoriesOrganized', apparelComplete && answer.accessories === 'Sim');
+              step(row, 'observations', apparelComplete && productReady(answer, true));
             });
             refreshGeneralFlow();
           }
           refreshGeneralFlow = function() {
             const restore = state.brands.map((brand) => [brand, { ...familyAnswer(brand) }, { ...(state.brandAnswers[brand] || {}) }]);
-            if (isFamilyPdv()) state.brands.forEach((brand) => { const family = state.family[brand], answer = state.brandAnswers[brand] || {}; if (family.structure !== 'Sim') Object.assign(family, { planogram: 'Totalmente aderente' }); if (family.planogram === 'Totalmente aderente' && !family.exposure) family.exposure = 'Sim'; answer.footwear = 'Não'; if (answer.mpdvType === 'Não') { answer.campaign = 'Não'; answer.institutional = 'Não'; } if (answer.mpdvType === 'Campanha') answer.institutional = 'Não'; if (answer.mpdvType === 'Institucional') answer.campaign = 'Não'; });
+            if (isFamilyPdv()) state.brands.forEach((brand) => { const family = state.family[brand] || (state.family[brand] = {}), answer = state.brandAnswers[brand] || {}; if (answer.mpdv !== 'Sim') Object.assign(family, { structure: 'Sim', planogram: 'Totalmente aderente', exposure: 'Sim' }); else { if (family.structure !== 'Sim') Object.assign(family, { planogram: 'Totalmente aderente' }); if (family.planogram === 'Totalmente aderente' && !family.exposure) family.exposure = 'Sim'; } answer.footwear = 'Não'; });
             previousRefresh();
             restore.forEach(([brand, family, answer]) => { state.family[brand] = family; state.brandAnswers[brand] = answer; });
             const cooperative = $('cooperativeActionChoices'), previous = (state.cooperativeActions || []).filter((value) => value === 'Não' || state.brands.includes(value));
             state.cooperativeActions = previous;
             cooperative.innerHTML = ['Não', ...state.brands].map((brand) => `<label class="check"><input type="checkbox" value="${escapeHtml(brand)}" ${previous.includes(brand) ? 'checked' : ''}>${escapeHtml(brand)}</label>`).join('');
             cooperative.querySelectorAll('input').forEach((input) => input.addEventListener('change', (event) => { const value = event.target.value, selected = new Set(state.cooperativeActions || []); if (event.target.checked) { if (value === 'Não') { selected.clear(); selected.add('Não'); } else { selected.delete('Não'); selected.add(value); } } else selected.delete(value); state.cooperativeActions = [...selected]; refreshGeneralFlow(); }));
+            const cooperativeBrands = previous.filter((value) => value !== 'Não');
+            state.cooperativeCommunications = Object.fromEntries(cooperativeBrands.map((brand) => [brand, state.cooperativeCommunications?.[brand] || '']));
+            const communicationHost = $('cooperativeCommunicationQuestions');
+            communicationHost.innerHTML = cooperativeBrands.map((brand) => `<label>Existe alguma comunicação da ação cooperada da ${escapeHtml(brand)}?<select data-cooperative-brand="${escapeHtml(brand)}"><option value="">Selecione</option><option ${state.cooperativeCommunications[brand] === 'Sim' ? 'selected' : ''}>Sim</option><option ${state.cooperativeCommunications[brand] === 'Não' ? 'selected' : ''}>Não</option></select></label>`).join('');
+            communicationHost.querySelectorAll('select[data-cooperative-brand]').forEach((input) => input.addEventListener('change', (event) => { state.cooperativeCommunications[event.target.dataset.cooperativeBrand] = event.target.value; refreshGeneralFlow(); }));
             const relationshipReady = !$('relationshipCard').hidden && Boolean($('teamKnows').value && $('validatedWith').value.trim() && $('salesGuide').value);
             show('cooperativeActionWrap', relationshipReady);
-            if (!(state.cooperativeActions || []).length) show('competitionCard', false);
+            const cooperativeComplete = previous.length > 0 && cooperativeBrands.every((brand) => state.cooperativeCommunications[brand]);
+            if (!cooperativeComplete) show('competitionCard', false);
           };
           document.addEventListener('change', (event) => {
             const control = event.target;
-            if (control.matches('select[data-family-mpdv-type]')) { const brand = control.dataset.brand; state.brandAnswers[brand] = { ...(state.brandAnswers[brand] || {}), mpdv: control.value === 'Não' ? 'Não' : control.value ? 'Sim' : '', mpdvType: control.value }; }
             if (control.matches('input[data-family-brand]') || control.matches('.brand-row select, .brand-row input, .brand-row textarea') || control.matches('input[name="brand"]')) setTimeout(reviseFamily, 0);
           });
           window.addEventListener('pageshow', () => setTimeout(reviseFamily, 0));
           document.addEventListener('DOMContentLoaded', () => setTimeout(reviseFamily, 0));
           firstPendingValidation = function() {
-            if (isFamilyPdv()) for (const brand of state.brands) { const family = familyAnswer(brand), answer = state.brandAnswers[brand] || {}; const needsExposure = ['Não','Parcialmente'].includes(family.structure) || (family.structure === 'Sim' && family.planogram && family.planogram !== 'Totalmente aderente'); if (!family.structure) return validationIssue(`Em ${brand}, responda se a aplicação do planograma é possível.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="structure"]`)); if (family.structure === 'Sim' && !family.planogram) return validationIssue(`Em ${brand}, responda sobre a aderência ao planograma.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="planogram"]`)); if (needsExposure && !family.exposure) return validationIssue(`Em ${brand}, responda sobre a exposição visual.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="exposure"]`)); if (familyNegative(family) && !family.evidenceFile) return validationIssue(`Inclua a imagem de comprovação da exposição de ${brand}.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="evidence"]`)); if (!productReady(answer, true)) return validationIssue(`Complete as perguntas de vestuário, acessórios e organização de ${brand}.`, document.querySelector(`.brand-row[data-brand="${CSS.escape(brand)}"]`)); if (!answer.mpdvType || !materialReady(answer, answer.mpdvType)) return validationIssue(`Complete a informação do MPDV de ${brand}.`, document.querySelector(`.brand-row[data-brand="${CSS.escape(brand)}"] [data-key="mpdv"]`)); }
+            if (isFamilyPdv()) for (const brand of state.brands) { const family = familyAnswer(brand), answer = state.brandAnswers[brand] || {}; if (!answer.mpdv) return validationIssue(`Em ${brand}, responda se a loja permite positivação de MPDV.`, document.querySelector(`.brand-row[data-brand="${CSS.escape(brand)}"] [data-key="mpdv"]`)); if (answer.mpdv === 'Sim') { const needsExposure = ['Não','Parcialmente'].includes(family.structure) || (family.structure === 'Sim' && family.planogram && family.planogram !== 'Totalmente aderente'); if (!family.structure) return validationIssue(`Em ${brand}, responda sobre a estrutura para aplicação do planograma.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="structure"]`)); if (family.structure === 'Sim' && !family.planogram) return validationIssue(`Em ${brand}, responda sobre a aderência ao planograma.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="planogram"]`)); if (needsExposure && !family.exposure) return validationIssue(`Em ${brand}, responda sobre a exposição visual.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="exposure"]`)); if (familyNegative(family) && !family.evidenceFile) return validationIssue(`Inclua a imagem de comprovação da exposição de ${brand}.`, document.querySelector(`.family-brand-row[data-family-brand="${CSS.escape(brand)}"] [data-family-step="evidence"]`)); } if (!materialReady(answer, 'Campanha') || !materialReady(answer, 'Institucional')) return validationIssue(`Em ${brand}, complete as perguntas de MPDV de campanha e institucional.`, document.querySelector(`.brand-row[data-brand="${CSS.escape(brand)}"] [data-step="campaign"]`)); if (!productReady(answer, true)) return validationIssue(`Complete as perguntas de vestuário, acessórios e organização de ${brand}.`, document.querySelector(`.brand-row[data-brand="${CSS.escape(brand)}"]`)); }
             const restore = state.brands.map((brand) => [brand, { ...familyAnswer(brand) }, { ...(state.brandAnswers[brand] || {}) }]);
-            if (isFamilyPdv()) state.brands.forEach((brand) => { const family = state.family[brand], answer = state.brandAnswers[brand] || {}; if (family.structure !== 'Sim') Object.assign(family, { planogram: 'Totalmente aderente' }); if (family.planogram === 'Totalmente aderente' && !family.exposure) family.exposure = 'Sim'; answer.footwear = 'Não'; if (answer.mpdvType === 'Não') { answer.campaign = 'Não'; answer.institutional = 'Não'; } if (answer.mpdvType === 'Campanha') answer.institutional = 'Não'; if (answer.mpdvType === 'Institucional') answer.campaign = 'Não'; });
+            if (isFamilyPdv()) state.brands.forEach((brand) => { const family = state.family[brand] || (state.family[brand] = {}), answer = state.brandAnswers[brand] || {}; if (answer.mpdv !== 'Sim') Object.assign(family, { structure: 'Sim', planogram: 'Totalmente aderente', exposure: 'Sim' }); else { if (family.structure !== 'Sim') Object.assign(family, { planogram: 'Totalmente aderente' }); if (family.planogram === 'Totalmente aderente' && !family.exposure) family.exposure = 'Sim'; } answer.footwear = 'Não'; });
             const issue = previousValidation();
             restore.forEach(([brand, family, answer]) => { state.family[brand] = family; state.brandAnswers[brand] = answer; });
             if (issue) return issue;
@@ -799,6 +807,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
             if (!$('validatedWith').value.trim()) return validationIssue($('teamKnows').value === 'Não foi possível validar' ? 'informe o motivo da não validação.' : 'informe com quem a informação foi validada.', $('validatedWith'));
             if (!$('salesGuide').value) return validationIssue('responda se a equipe conhece a Cola de Bolso.', $('salesGuide'));
             if (!(state.cooperativeActions || []).length) return validationIssue('Informe se existe ação cooperada na loja e, se houver, selecione a(s) marca(s).', $('cooperativeActionChoices'));
+            for (const brand of (state.cooperativeActions || []).filter((value) => value !== 'Não')) if (!state.cooperativeCommunications?.[brand]) return validationIssue(`informe se existe comunicação da ação cooperada da ${brand}.`, document.querySelector(`[data-cooperative-brand="${CSS.escape(brand)}"]`));
             if (!$('competitor').value) return validationIssue('responda se existe material de ponto de venda de marcas concorrentes.', $('competitor'));
             if ($('competitor').value === 'Sim' && !$('visibilityBrand').value) return validationIssue('informe a marca com maior visibilidade no PDV.', $('visibilityBrand'));
             if ($('competitor').value === 'Sim' && $('visibilityBrand').value === 'Outro' && !$('visibilityBrandOther').value.trim()) return validationIssue('digite a marca com maior visibilidade no PDV.', $('visibilityBrandOther'));
@@ -809,7 +818,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
             if ($('competitor').value === 'Sim' && !$('mpdvType').value) return validationIssue('informe se o MPDV em destaque é institucional ou de campanha.', $('mpdvType'));
             if ($('competitor').value === 'Sim' && !$('campaignFocus').value) return validationIssue('informe qual material do MPDV mais se destaca na loja.', $('campaignFocus'));
             if ($('competitor').value === 'Sim' && $('campaignFocus').value === 'Outro' && !$('campaignFocusOther').value.trim()) return validationIssue('digite o nome do MPDV ou material em destaque.', $('campaignFocusOther'));
-            if ($('competitor').value === 'Sim' && $('mpdvType').value === 'Campanha' && !$('campaignHighlight').value.trim()) return validationIssue('informe qual campanha está em destaque.', $('campaignHighlight'));
+            if ($('competitor').value === 'Sim' && $('mpdvType').value === 'Campanha' && !$('campaignHighlight').value.trim()) return validationIssue('informe o nome da campanha ou produto da campanha em destaque.', $('campaignHighlight'));
             return null;
           };
           const previousRender = renderBrandQuestions;
