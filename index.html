@@ -50,6 +50,7 @@
         <label>Estado<select id="state"></select></label>
         <label>Cidade<div class="search-combobox"><input id="city" type="text" inputmode="search" placeholder="Digite para localizar a cidade" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"><div id="citySuggestions" class="search-suggestions" role="listbox" hidden></div></div></label>
         <label>Ambiente<select id="environment"></select></label>
+        <label id="locationAreaWrap" hidden><span id="locationAreaLabel">Shopping / bairro</span><select id="locationArea"><option value="">Todos</option></select><small class="field-help">Campo opcional. Ajuda a localizar o PDV.</small></label>
         <label>Endereço<select id="address"></select><small class="field-help">Caso não saiba o endereço, pesquise no campo PDV o nome da loja.</small></label>
       </div>
       <label>PDV<div class="search-combobox"><input id="pdv" type="text" inputmode="search" placeholder="Digite para localizar o PDV" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"><div id="pdvSuggestions" class="search-suggestions" role="listbox" hidden></div></div></label>
@@ -171,13 +172,15 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
     function hideSearchSuggestions(id) { const host = $(id); host.hidden = true; host.innerHTML = ''; }
     function renderSearchSuggestions(id, values, onSelect) { const host = $(id), optionsToShow = unique(values).slice(0, 40); host.innerHTML = optionsToShow.map((value) => `<button class="search-option" type="button" role="option" data-value="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join(''); host.hidden = optionsToShow.length === 0; host.querySelectorAll('.search-option').forEach((button) => { button.addEventListener('mousedown', (event) => event.preventDefault()); button.addEventListener('click', () => onSelect(button.dataset.value)); }); }
     function pdvAddress(row) { return String(row.address || row.neighborhood || '').trim(); }
+    function pdvLocationArea(row) { return String(row.environment === 'SHOPPING' ? (row.localFilter || row.shopping || row.mall || '') : (row.neighborhood || '')).trim(); }
     function pdvOptionLabel(row) { const address = pdvAddress(row); return `${row.code} - ${row.name}${address ? ` | ${address}` : ''}`; }
     function pdvRowsForLocation() {
       const stateValue = $('state').value;
       const cityValue = $('city').value;
       const environmentValue = $('environment').value;
       const addressValue = $('address').value;
-      return activePdvs.filter((row) => row.state === stateValue && row.city === cityValue && (!environmentValue || row.environment === environmentValue) && (!addressValue || pdvAddress(row) === addressValue));
+      const areaValue = $('locationArea').value;
+      return activePdvs.filter((row) => row.state === stateValue && row.city === cityValue && (!environmentValue || row.environment === environmentValue) && (!areaValue || normalizeSearch(pdvLocationArea(row)) === normalizeSearch(areaValue)) && (!addressValue || pdvAddress(row) === addressValue));
     }
     function populatePdvOptions(rows, locationReady) {
       $('pdv').disabled = !locationReady;
@@ -261,7 +264,23 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       for (const cardId of ['relationshipCard','competitionCard']) { const card = $(cardId); if (!visible(card)) continue; for (const field of card.querySelectorAll('select,input[type="text"]')) if (visible(field) && !field.value.trim()) return validationIssue(`complete: ${labelText(field)}.`, field); }
       return null;
     }
-    function showValidationIssue(issue) { document.querySelectorAll('.field-pending').forEach((element) => element.classList.remove('field-pending')); const status = $('status'); status.textContent = `Antes de enviar: ${issue.message}`; status.classList.add('error'); const element = issue.element; if (!element) return; const section = element.closest('#relationshipCard, #competitionCard'); if (section) section.hidden = false; element.classList.add('field-pending'); element.scrollIntoView({ behavior: 'smooth', block: 'center' }); const focusTarget = element.matches('input, select, textarea') ? element : element.querySelector('input, select, textarea'); setTimeout(() => focusTarget?.focus({ preventScroll: true }), 350); }
+    function showValidationIssue(issue) { document.querySelectorAll('.field-pending').forEach((element) => element.classList.remove('field-pending')); const status = $('status'); status.textContent = `Antes de enviar: ${issue.message}`; status.classList.add('error'); const element = issue.element; if (!element) return; const section = element.closest('#relationshipCard, #competitionCard'); if (section) section.hidden = false; if (element.id === 'validatedWith') $('validatedWithWrap').hidden = false; for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) if (parent.hidden && (parent === section || parent.id === 'validatedWithWrap')) parent.hidden = false; element.classList.add('field-pending'); element.scrollIntoView({ behavior: 'smooth', block: 'center' }); const focusTarget = element.matches('input, select, textarea') ? element : element.querySelector('input, select, textarea'); setTimeout(() => focusTarget?.focus({ preventScroll: true }), 350); }
+    let formScrollAnchor = null;
+    document.addEventListener('pointerdown', (event) => {
+      const control = event.target.closest?.('input, select, textarea') || event.target.closest?.('label')?.querySelector('input, select, textarea');
+      if (!control || !control.closest('main.page') || control.type === 'file') return;
+      formScrollAnchor = { control, top: control.getBoundingClientRect().top };
+    }, true);
+    document.addEventListener('change', (event) => {
+      const anchor = formScrollAnchor;
+      if (!anchor || event.target !== anchor.control) return;
+      formScrollAnchor = null;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!anchor.control.isConnected || anchor.control.closest('[hidden]')) return;
+        const shift = anchor.control.getBoundingClientRect().top - anchor.top;
+        if (Math.abs(shift) > 2) window.scrollBy(0, shift);
+      }));
+    }, true);
     function familyRadioOptions(brand, key, values, current = '') { return `<div class="options">${values.map((value) => `<label><input type="radio" name="family-${escapeHtml(brand)}-${key}" data-family-brand="${escapeHtml(brand)}" data-family-key="${key}" value="${escapeHtml(value)}" ${value === current ? 'checked' : ''}>${escapeHtml(value)}</label>`).join('')}</div>`; }
     function renderFamilyQuestions() { const host = $('familyQuestions'), brands = isFamilyPdv() ? state.brands : []; state.family = Object.fromEntries(brands.map((brand) => [brand, familyAnswer(brand)])); host.innerHTML = brands.map((brand) => { const answer = familyAnswer(brand); return `<div class="family-brand-row" data-family-brand="${escapeHtml(brand)}"><h3>${escapeHtml(brand)}</h3><div class="question-block" data-family-step="structure"><p class="question">A loja possui estrutura compatível para aplicação do planograma padrão de ${escapeHtml(brand)}?</p>${familyRadioOptions(brand, 'structure', ['Sim', 'Não', 'Parcialmente'], answer.structure)}</div><div class="question-block" data-family-step="planogram" hidden><p class="question">O planograma visual de ${escapeHtml(brand)} está aderente às possibilidades da loja?</p>${familyRadioOptions(brand, 'planogram', ['Totalmente aderente', 'Parcialmente aderente', 'Não aderente'], answer.planogram)}</div><label data-family-step="planogramJustification" hidden>Justifique sua resposta<textarea data-family-brand="${escapeHtml(brand)}" data-family-key="planogramJustification">${escapeHtml(answer.planogramJustification || '')}</textarea></label><div class="question-block" data-family-step="exposure" hidden><p class="question">Mesmo sem aplicação integral do planograma, a exposição de ${escapeHtml(brand)} está organizada e visualmente adequada?</p>${familyRadioOptions(brand, 'exposure', ['Sim', 'Não', 'Parcialmente'], answer.exposure)}</div><label data-family-step="exposureJustification" hidden>Justifique sua resposta<textarea data-family-brand="${escapeHtml(brand)}" data-family-key="exposureJustification">${escapeHtml(answer.exposureJustification || '')}</textarea></label><label class="evidence" data-family-step="evidence" hidden>Imagem para comprovação da exposição de ${escapeHtml(brand)}<input type="file" accept="image/*" capture="environment" data-family-brand="${escapeHtml(brand)}" data-family-key="evidenceFile"><small>Obrigatória quando houver não conformidade.</small></label></div>`; }).join(''); show('familyCard', brands.length > 0); host.querySelectorAll('input[data-family-brand][type="radio"]').forEach((input) => input.addEventListener('change', (event) => { const { familyBrand: brand, familyKey: key } = event.target.dataset; state.family[brand] = { ...familyAnswer(brand), [key]: event.target.value }; refreshFamilyFlow(brand); refreshGeneralFlow(); })); host.querySelectorAll('textarea[data-family-brand]').forEach((input) => input.addEventListener('input', (event) => { const { familyBrand: brand, familyKey: key } = event.target.dataset; state.family[brand] = { ...familyAnswer(brand), [key]: event.target.value }; refreshFamilyFlow(brand); refreshGeneralFlow(); })); host.querySelectorAll('input[data-family-brand][type="file"]').forEach((input) => input.addEventListener('change', (event) => { const { familyBrand: brand, familyKey: key } = event.target.dataset; state.family[brand] = { ...familyAnswer(brand), [key]: event.target.files[0]?.name || '' }; refreshFamilyFlow(brand); refreshGeneralFlow(); })); brands.forEach(refreshFamilyFlow); }
     function refreshFamilyFlow(brand) { const row = [...document.querySelectorAll('.family-brand-row')].find((item) => item.dataset.familyBrand === brand); if (!row) return; const answer = familyAnswer(brand), open = (step, visible) => { const element = row.querySelector(`[data-family-step="${step}"]`); if (element) element.hidden = !visible; }; open('planogram', Boolean(answer.structure)); open('planogramJustification', ['Não aderente', 'Parcialmente aderente'].includes(answer.planogram)); open('exposure', Boolean(answer.planogram)); open('exposureJustification', ['Não', 'Parcialmente'].includes(answer.exposure)); open('evidence', familyEvidenceRequired(answer)); }
@@ -270,6 +289,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       const stateValue = $('state').value;
       let cityValue = $('city').value;
       const environmentValue = $('environment').value;
+      const areaValue = $('locationArea').value;
       const addressValue = $('address').value;
       const cities = unique(activePdvs.filter((row) => row.state === stateValue).map((row) => row.city));
       if (!cities.includes(cityValue)) cityValue = '';
@@ -279,6 +299,12 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       hideSearchSuggestions('citySuggestions');
       options($('environment'), unique(activePdvs.filter((row) => (!stateValue || row.state === stateValue) && (!cityValue || row.city === cityValue)).map((row) => row.environment)));
       $('environment').value = environmentValue;
+      const locationRows = activePdvs.filter((row) => (!stateValue || row.state === stateValue) && (!cityValue || row.city === cityValue) && (!environmentValue || row.environment === environmentValue));
+      const areaOptions = unique(locationRows.map(pdvLocationArea));
+      $('locationAreaWrap').hidden = !environmentValue || !areaOptions.length;
+      $('locationAreaLabel').textContent = environmentValue === 'SHOPPING' ? 'Shopping' : 'Bairro';
+      options($('locationArea'), areaOptions, environmentValue === 'SHOPPING' ? 'Todos os shoppings' : 'Todos os bairros');
+      $('locationArea').value = areaOptions.includes(areaValue) ? areaValue : '';
       options($('address'), unique(activePdvs.filter((row) => (!stateValue || row.state === stateValue) && (!cityValue || row.city === cityValue) && (!environmentValue || row.environment === environmentValue)).map(pdvAddress)));
       $('address').value = addressValue;
       const locationReady = Boolean(stateValue && cityValue);
@@ -644,7 +670,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
       $('city').addEventListener('focus', refreshCitySuggestions);
       $('city').addEventListener('blur', () => setTimeout(() => hideSearchSuggestions('citySuggestions'), 150));
       $('city').addEventListener('change', () => { state.pdv = null; refreshLocation(); setPdv(); });
-      ['environment','address'].forEach((id) => $(id).addEventListener('change', () => { state.pdv = null; refreshLocation(); setPdv(); }));
+      ['environment','locationArea','address'].forEach((id) => $(id).addEventListener('change', () => { state.pdv = null; refreshLocation(); setPdv(); }));
       $('pdv').addEventListener('input', filterPdvSuggestions);
       $('pdv').addEventListener('focus', filterPdvSuggestions);
       $('pdv').addEventListener('blur', () => setTimeout(() => hideSearchSuggestions('pdvSuggestions'), 150));
@@ -820,7 +846,7 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
           };
           document.addEventListener('change', (event) => {
             const control = event.target;
-            if (control.matches('input[data-family-brand]') || control.matches('.brand-row select, .brand-row input, .brand-row textarea') || control.matches('input[name="brand"]')) setTimeout(reviseFamily, 0);
+            if (control.matches('.brand-row select[data-key="mpdv"]')) setTimeout(reviseFamily, 0);
           });
           window.addEventListener('pageshow', () => setTimeout(reviseFamily, 0));
           document.addEventListener('DOMContentLoaded', () => setTimeout(reviseFamily, 0));
@@ -853,5 +879,200 @@ DASHBOARD_LISTS.materialItems = ["Adesivo de vitrine","Bandeja Slat","Banner","C
           renderBrandQuestions = function() { previousRender(); setTimeout(reviseFamily, 0); };
         })();
       </script>
+  <script>
+    /* Rascunho local e reaproveitamento breve dos dados da visita. */
+    (() => {
+      const DRAFT_KEY = 'pesquisaKpiDraft_v2';
+      const RECENT_VISIT_KEY = 'pesquisaKpiRecentVisit_v2';
+      const FILE_DB = 'pesquisaKpiFiles_v2';
+      let restoringDraft = false;
+      let saveTimer = 0;
+      const storedFileSignatures = new Map();
+
+      function controlKey(control) {
+        if (control.id) return 'id:' + control.id;
+        const d = control.dataset || {};
+        if (d.familyBrand) return 'family:' + d.familyBrand + ':' + (d.familyKey || '') + ':' + control.type + ':' + (control.type === 'radio' ? control.value : '');
+        if (d.brand && d.key) return 'brand:' + d.brand + ':' + d.key + ':' + control.type + ':' + (control.type === 'checkbox' ? (d.value || '') : control.type === 'radio' ? control.value : '');
+        if (d.cooperativeBrand) return 'cooperative:' + d.cooperativeBrand;
+        if (control.name === 'brand') return 'brand-choice:' + control.value;
+        if (control.name) return 'name:' + control.name + ':' + control.type + ':' + (control.type === 'radio' ? control.value : '');
+        return '';
+      }
+      function controlsSnapshot() {
+        return [...document.querySelectorAll('input,select,textarea')].filter((el) => !['button','submit','file'].includes(el.type)).map((el) => ({
+          key: controlKey(el), type: el.type, value: el.value, checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : undefined
+        })).filter((item) => item.key);
+      }
+      function openFileDb() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return resolve(null);
+          const request = indexedDB.open(FILE_DB, 1);
+          request.onupgradeneeded = () => request.result.createObjectStore('files');
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+      async function saveFiles() {
+        try {
+          const selectedFiles = [...document.querySelectorAll('input[type="file"]')].filter((input) => input.files && input.files[0]);
+          if (!selectedFiles.length) return;
+          const db = await openFileDb();
+          if (!db) return;
+          const tx = db.transaction('files', 'readwrite');
+          const store = tx.objectStore('files');
+          for (const input of selectedFiles) {
+            const key = controlKey(input);
+            const file = input.files[0];
+            const signature = [file.name, file.size, file.lastModified, file.type].join('|');
+            if (key && storedFileSignatures.get(key) !== signature) { store.put(file, key); storedFileSignatures.set(key, signature); }
+          }
+          await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+          db.close();
+        } catch (error) { console.warn('Não foi possível guardar temporariamente os anexos neste aparelho.', error); }
+      }
+      function saveDraft() {
+        if (restoringDraft || document.querySelector('.submission-success')) return;
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), controls: controlsSnapshot(), state: {
+            pdv: state.pdv, brands: state.brands, family: state.family, brandAnswers: state.brandAnswers,
+            cooperativeActions: state.cooperativeActions, cooperativeCommunications: state.cooperativeCommunications,
+            responseId: state.responseId
+          }}));
+          void saveFiles();
+        } catch (error) { console.warn('Não foi possível guardar o rascunho local.', error); }
+      }
+      function scheduleSave() {
+        if (restoringDraft) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveDraft, 350);
+      }
+      function findControl(key) {
+        const candidates = [...document.querySelectorAll('input,select,textarea')];
+        return candidates.find((el) => controlKey(el) === key);
+      }
+      async function restoreFiles() {
+        try {
+          const db = await openFileDb();
+          if (!db) return;
+          const tx = db.transaction('files', 'readonly');
+          const store = tx.objectStore('files');
+          const requests = [...document.querySelectorAll('input[type="file"]')].map((input) => new Promise((resolve) => {
+            const request = store.get(controlKey(input));
+            request.onsuccess = () => {
+              const blob = request.result;
+              if (!blob) return resolve();
+              try {
+                const file = new File([blob], blob.name || 'evidencia.jpg', { type: blob.type || 'image/jpeg', lastModified: Date.now() });
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                input.files = transfer.files;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+              } catch (error) { console.warn('Este navegador pediu que a imagem fosse selecionada novamente.', error); }
+              resolve();
+            };
+            request.onerror = () => resolve();
+          }));
+          await Promise.all(requests);
+          db.close();
+        } catch (error) { console.warn('Os anexos temporários não puderam ser restaurados.', error); }
+      }
+      function applyControlSnapshot(items) {
+        for (const item of items || []) {
+          const control = findControl(item.key);
+          if (!control || control.type === 'file') continue;
+          if (control.type === 'checkbox' || control.type === 'radio') control.checked = Boolean(item.checked);
+          else control.value = item.value ?? '';
+        }
+        for (const item of items || []) {
+          const control = findControl(item.key);
+          if (!control || control.type === 'file') continue;
+          if (control.type === 'checkbox' || control.type === 'radio') {
+            if (control.checked) control.dispatchEvent(new Event('change', { bubbles: true }));
+          } else {
+            control.dispatchEvent(new Event(control.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+            if (control.tagName === 'SELECT') control.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+      }
+      function applyLocationBase(controls) {
+        const valueFor = (id) => controls.find((item) => item.key === 'id:' + id)?.value || '';
+        $('name').value = valueFor('name');
+        $('company').value = valueFor('company');
+        profileReady();
+        $('state').value = valueFor('state');
+        $('city').value = valueFor('city');
+        $('environment').value = valueFor('environment');
+        refreshLocation();
+        $('locationArea').value = valueFor('locationArea');
+        $('address').value = valueFor('address');
+        refreshLocation();
+        document.querySelectorAll('input[name="brand"]').forEach((input) => { input.checked = controls.some((item) => item.key === 'brand-choice:' + input.value && item.checked); });
+        $('pdv').value = valueFor('pdv');
+        setPdv();
+      }
+      async function restoreData() {
+        restoringDraft = true;
+        try {
+          let draft = null;
+          try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) {}
+          if (draft && Date.now() - draft.savedAt < 48 * 60 * 60 * 1000) {
+            if (draft.state) {
+              state.family = draft.state.family || {};
+              state.brandAnswers = draft.state.brandAnswers || {};
+              state.cooperativeActions = draft.state.cooperativeActions || [];
+              state.cooperativeCommunications = draft.state.cooperativeCommunications || {};
+              if (draft.state.responseId) state.responseId = draft.state.responseId;
+            }
+            const items = draft.controls || [];
+            applyLocationBase(items);
+            applyControlSnapshot(items);
+            profileReady();
+            refreshLocation();
+            if ($('pdv').value) setPdv();
+            applyControlSnapshot(items);
+            refreshGeneralFlow();
+            await restoreFiles();
+            return;
+          }
+          if (draft) localStorage.removeItem(DRAFT_KEY);
+          let recent = null;
+          try { recent = JSON.parse(localStorage.getItem(RECENT_VISIT_KEY) || 'null'); } catch (_) {}
+          if (recent && Date.now() - recent.savedAt < 20 * 60 * 1000) {
+            const items = recent.controls || [];
+            applyLocationBase(items);
+            $('pdv').value = '';
+            state.pdv = null;
+            show('brandsCard', false);
+            show('familyCard', false);
+            show('brandQuestionsCard', false);
+          } else if (recent) localStorage.removeItem(RECENT_VISIT_KEY);
+        } catch (error) {
+          console.error('Falha ao restaurar o rascunho da pesquisa.', error);
+        } finally {
+          restoringDraft = false;
+        }
+      }
+      function registrationSnapshot() {
+        const allowed = new Set(['name','company','state','city','environment','locationArea','address']);
+        return controlsSnapshot().filter((item) => item.key.startsWith('id:') && allowed.has(item.key.slice(3)));
+      }
+      const originalSuccess = showSubmissionSuccess;
+      showSubmissionSuccess = function() {
+        try {
+          localStorage.setItem(RECENT_VISIT_KEY, JSON.stringify({ savedAt: Date.now(), controls: registrationSnapshot() }));
+          localStorage.removeItem(DRAFT_KEY);
+          storedFileSignatures.clear();
+          void openFileDb().then((db) => { if (!db) return; const tx = db.transaction('files','readwrite'); tx.objectStore('files').clear(); tx.oncomplete = () => db.close(); }).catch(() => {});
+        } catch (error) { console.warn('Não foi possível preparar o novo formulário com os dados da visita.', error); }
+        originalSuccess();
+      };
+      document.addEventListener('input', scheduleSave, true);
+      document.addEventListener('change', scheduleSave, true);
+      window.addEventListener('pagehide', saveDraft);
+      document.addEventListener('DOMContentLoaded', () => setTimeout(restoreData, 60));
+      $('resetButton')?.addEventListener('click', () => { localStorage.removeItem(DRAFT_KEY); localStorage.removeItem(RECENT_VISIT_KEY); storedFileSignatures.clear(); void openFileDb().then((db) => { if (!db) return; const tx=db.transaction('files','readwrite'); tx.objectStore('files').clear(); tx.oncomplete=()=>db.close(); }).catch(()=>{}); }, true);
+    })();
+  </script>
 </body>
 </html>
